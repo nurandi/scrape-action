@@ -24,7 +24,7 @@ concurrency:
 env:
   DATA: "slu-2025"
   API_BASE_URL: "https://sts.siksorogo.com/api/v1/results/SLU2025/categories"
-  IGNORE_START_TIME: "false"
+  IGNORE_START_TIME: "true"
   TIMEZONE: "Asia/Jakarta"
   MIN_DELAY_SEC: "1"
   MAX_DELAY_SEC: "15"
