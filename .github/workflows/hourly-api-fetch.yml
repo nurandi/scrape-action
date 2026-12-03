@@ -1,0 +1,141 @@
+---
+name: Hourly API Fetch to Zip
+
+on:
+  schedule:
+    - cron: '17 * * * *' # Runs hourly at minute 17
+  workflow_dispatch:
+    inputs:
+      ignore_start_time:
+        description: 'Ignore category start times and fetch all now'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hourly-api-fetch
+  cancel-in-progress: false
+
+# ==========================================
+# EASY CONFIGURATION (Edit values below)
+# ==========================================
+env:
+  DATA: "slu-2025"
+  API_BASE_URL: "https://sts.siksorogo.com/api/v1/results/SLU2025/categories"
+  IGNORE_START_TIME: "false"
+  TIMEZONE: "Asia/Jakarta"
+  MIN_DELAY_SEC: "1"
+  MAX_DELAY_SEC: "15"
+  MAX_RETRIES: "3"
+  RETRY_DELAY_SEC: "5"
+  # Category keys can safely contain spaces
+  CATEGORIES: |
+    {
+      "Ultra Trail 120KM": "2026-12-04 20:00:00",
+      "Ultra Trail 80KM": "2026-12-04 22:00:00",
+      "Ultra Trail 50KM": "2026-12-05 00:00:00",
+      "Trail 30KM": "2026-12-05 07:00:00",
+      "Fun Trail 15KM": "2026-12-06 07:00:00"
+    }
+# ==========================================
+
+jobs:
+  fetch-and-zip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Shallow checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch categories and compress to zip
+        env:
+          TZ: ${{ env.TIMEZONE }}
+          IGNORE_START_TIME: ${{ github.event_name == 'workflow_dispatch' && inputs.ignore_start_time || (github.event_name != 'workflow_dispatch' && env.IGNORE_START_TIME == 'true') }}
+        run: |
+          set -euo pipefail
+          mkdir -p tmp_fetch
+
+          NOW_EPOCH=$(date +%s)
+          TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
+          FIRST_FETCH=true
+
+          while IFS= read -r cat_b64; do
+            [ -z "$cat_b64" ] && continue
+            cat=$(printf '%s' "$cat_b64" | base64 -d)
+
+            START_STR=$(printf '%s' "$CATEGORIES" | jq -r --arg c "$cat" '.[$c]')
+            START_EPOCH=$(date -d "$START_STR" +%s)
+
+            if [ "$IGNORE_START_TIME" != "true" ] && [ "$NOW_EPOCH" -lt "$START_EPOCH" ]; then
+              echo "Skipping '$cat' — starts at $START_STR ($TZ)."
+              continue
+            fi
+
+            if [ "$FIRST_FETCH" = false ]; then
+              RANGE=$((MAX_DELAY_SEC - MIN_DELAY_SEC + 1))
+              if [ "$RANGE" -gt 0 ]; then
+                DELAY=$((RANDOM % RANGE + MIN_DELAY_SEC))
+                echo "Sleeping ${DELAY}s before fetching '$cat'..."
+                sleep "$DELAY"
+              fi
+            fi
+            FIRST_FETCH=false
+
+            ENCODED_CAT=$(jq -rn --arg v "$cat" '$v | @uri')
+            URL="${API_BASE_URL%/}/${ENCODED_CAT}"
+            DATA_DIR="${DATA%/}"
+
+            mkdir -p "${DATA_DIR}/${cat}"
+            RAW_FILE="tmp_fetch/${cat}_${TIMESTAMP}.json"
+            ZIP_FILE="${DATA_DIR}/${cat}/${cat}_${TIMESTAMP}.zip"
+
+            SUCCESS=false
+            TOTAL_ATTEMPTS=$((MAX_RETRIES + 1))
+            for attempt in $(seq 1 "$TOTAL_ATTEMPTS"); do
+              echo "Fetching $URL (attempt ${attempt}/${TOTAL_ATTEMPTS}) at $(date '+%Y-%m-%d %H:%M:%S %Z')..."
+              if curl --fail --silent --show-error --location --max-time 60 "$URL" -o "$RAW_FILE"; then
+                SUCCESS=true
+                break
+              fi
+              rm -f "$RAW_FILE"
+              if [ "$attempt" -lt "$TOTAL_ATTEMPTS" ]; then
+                echo "Fetch failed for '${cat}', retrying in ${RETRY_DELAY_SEC}s..."
+                sleep "$RETRY_DELAY_SEC"
+              fi
+            done
+
+            if [ "$SUCCESS" = true ]; then
+              zip -j -9 "$ZIP_FILE" "$RAW_FILE"
+              rm -f "$RAW_FILE"
+              echo "Saved $ZIP_FILE"
+            else
+              echo "::warning::Failed to fetch '${cat}' after ${TOTAL_ATTEMPTS} attempts, skipping..."
+            fi
+          done < <(printf '%s' "$CATEGORIES" | jq -r 'keys_unsorted[] | @base64')
+
+          rm -rf tmp_fetch
+
+      - name: Commit and push new zip files
+        env:
+          TZ: ${{ env.TIMEZONE }}
+        run: |
+          DATA_DIR="${DATA%/}"
+          if [ ! -d "$DATA_DIR" ]; then
+            echo "No ${DATA_DIR} directory created; nothing to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$DATA_DIR"
+          if ! git diff --staged --quiet; then
+            git commit -m "data: add hourly zip snapshots ($(date +'%Y-%m-%d %H:%M %Z'))"
+            git push
+          else
+            echo "No new data to commit."
+          fi
+
+
