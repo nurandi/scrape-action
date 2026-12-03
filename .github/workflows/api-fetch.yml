@@ -1,9 +1,9 @@
 ---
-name: Hourly API Fetch to Zip
+name: API Fetch to Zip
 
 on:
   schedule:
-    - cron: '17 * * * *' # Runs hourly at minute 17
+    - cron: '17 */2 * * *' # Runs every 2 hours at minute 17
   workflow_dispatch:
     inputs:
       ignore_start_time:
@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: hourly-api-fetch
+  group: api-fetch
   cancel-in-progress: false
 
 # ==========================================
@@ -132,7 +132,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "$DATA_DIR"
           if ! git diff --staged --quiet; then
-            git commit -m "data: add hourly zip snapshots ($(date +'%Y-%m-%d %H:%M %Z'))"
+            git commit -m "data: add zip snapshots ($(date +'%Y-%m-%d %H:%M %Z'))"
             git push
           else
             echo "No new data to commit."

@@ -1,10 +1,10 @@
-# Hourly API Fetch to Zip
+# API Fetch to Zip
 
-A GitHub Actions workflow ([`.github/workflows/hourly-api-fetch.yml`](.github/workflows/hourly-api-fetch.yml)) that periodically fetches JSON data per category from an API, compresses each response into a `.zip` archive, and commits the snapshots back to the repository.
+A GitHub Actions workflow ([`.github/workflows/api-fetch.yml`](.github/workflows/api-fetch.yml)) that periodically fetches JSON data per category from an API, compresses each response into a `.zip` archive, and commits the snapshots back to the repository.
 
 ## How It Works
 
-1. **Schedule / Trigger**: Runs hourly at minute 17 (`cron: '17 * * * *'`) or manually via **Actions → Hourly API Fetch to Zip → Run workflow**.
+1. **Schedule / Trigger**: Runs every 2 hours at minute 17 (`cron: '17 */2 * * *'`) or manually via **Actions → API Fetch to Zip → Run workflow**.
 2. **Start-Time Gating**: Each category in `CATEGORIES` has a start timestamp evaluated in `TIMEZONE`. Categories whose start time has not been reached are skipped unless `IGNORE_START_TIME` is enabled.
 3. **Rate-Limit Friendly Delays**: Waits a random delay between `MIN_DELAY_SEC` and `MAX_DELAY_SEC` seconds between category requests.
 4. **Retries**: Retries failed requests up to `MAX_RETRIES` times with `RETRY_DELAY_SEC` seconds between attempts.
@@ -12,7 +12,7 @@ A GitHub Actions workflow ([`.github/workflows/hourly-api-fetch.yml`](.github/wo
 
 ## Configuration
 
-Edit the `env` block in [`.github/workflows/hourly-api-fetch.yml`](.github/workflows/hourly-api-fetch.yml):
+Edit the `env` block in [`.github/workflows/api-fetch.yml`](.github/workflows/api-fetch.yml):
 
 | Variable | Description | Default |
 | --- | --- | --- |
