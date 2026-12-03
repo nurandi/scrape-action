@@ -3,7 +3,7 @@ name: API Fetch to Zip
 
 on:
   schedule:
-    - cron: '17 */2 * * *' # Runs every 2 hours at minute 17
+    - cron: '*/5 * * * *' # Temporary test schedule (every 5 minutes)
   workflow_dispatch:
     inputs:
       ignore_start_time:
