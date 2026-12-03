@@ -22,8 +22,8 @@ concurrency:
 # EASY CONFIGURATION (Edit values below)
 # ==========================================
 env:
-  DATA: "slu-2025"
-  API_BASE_URL: "https://sts.siksorogo.com/api/v1/results/SLU2025/categories"
+  DATA: "slu-2026"
+  API_BASE_URL: "https://sts.siksorogo.com/api/v1/results/SLU2026/categories"
   IGNORE_START_TIME: "true"
   TIMEZONE: "Asia/Jakarta"
   MIN_DELAY_SEC: "1"
@@ -33,11 +33,11 @@ env:
   # Category keys can safely contain spaces
   CATEGORIES: |
     {
-      "Ultra Trail 120KM": "2026-12-04 20:00:00",
-      "Ultra Trail 80KM": "2026-12-04 22:00:00",
-      "Ultra Trail 50KM": "2026-12-05 00:00:00",
-      "Trail 30KM": "2026-12-05 07:00:00",
-      "Fun Trail 15KM": "2026-12-06 07:00:00"
+      "120K": "2026-12-04 20:00:00",
+      "80K": "2026-12-04 22:00:00",
+      "50K": "2026-12-05 00:00:00",
+      "30K": "2026-12-05 07:00:00",
+      "15K": "2026-12-06 07:00:00"
     }
 # ==========================================
 
