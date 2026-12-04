@@ -23,7 +23,7 @@ concurrency:
 # ==========================================
 env:
   DATA: "slu-2026"
-  API_BASE_URL: "https://sts.siksorogo.com/api/v1/results/SLU2026/categories"
+  API_BASE_URL: "https://sts.siksorogo.com/api/v1/live-results/SLU2026/categories"
   IGNORE_START_TIME: "false"
   TIMEZONE: "Asia/Jakarta"
   MIN_DELAY_SEC: "1"
